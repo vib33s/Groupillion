@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Krillion Crew</title>
+<style>
+:root{--bg:#06202e;--bg2:#0b4a66;--card:#0f3f58;--tx:#e8f6ff;--mu:#8fb8cc;--ac:#4fd1c5;--ac2:#ffb454;--ink:#032028;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#e9f6fb;--bg2:#a9d8ea;--card:#fff;--tx:#0b2a3a;--mu:#47697b;--ac:#0e8f86;--ac2:#b85f00;--ink:#fff;color-scheme:light}}
+:root[data-theme="light"]{--bg:#e9f6fb;--bg2:#a9d8ea;--card:#fff;--tx:#0b2a3a;--mu:#47697b;--ac:#0e8f86;--ac2:#b85f00;--ink:#fff;color-scheme:light}
+:root[data-theme="dark"]{--bg:#06202e;--bg2:#0b4a66;--card:#0f3f58;--tx:#e8f6ff;--mu:#8fb8cc;--ac:#4fd1c5;--ac2:#ffb454;--ink:#032028;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--tx);min-height:100vh}
+main{max-width:760px;margin:0 auto;padding:16px}h1{margin:4px 0;font-size:26px}h2{margin:8px 0}.mu{color:var(--mu)}
+.card{background:var(--card);border-radius:14px;padding:14px;margin:12px 0}
+input,select{width:100%;padding:10px;margin:4px 0;border-radius:10px;border:1px solid var(--mu);background:var(--bg);color:var(--tx);font:inherit}
+button{background:var(--ac);color:var(--ink);border:0;border-radius:10px;padding:10px 16px;font:inherit;font-weight:700;cursor:pointer;margin:4px 6px 4px 0}
+button.alt{background:transparent;color:var(--tx);border:1px solid var(--mu)}button.on{background:var(--ac2)}button:disabled{opacity:.5}
+.code{font:700 28px/1 ui-monospace,monospace;letter-spacing:6px;color:var(--ac2);margin-left:8px}
+.chip{display:inline-block;background:var(--bg);border-radius:99px;padding:3px 12px;margin:2px}
+.sea{position:relative;display:flex;height:320px;border-radius:14px;overflow:hidden;background:linear-gradient(var(--bg2),var(--bg))}
+.col{flex:1;position:relative;border-left:1px dashed rgba(143,184,204,.25)}
+.dv{position:absolute;left:0;right:0;top:0;text-align:center;font-size:12px;transition:top .8s ease}
+.dv:before{content:"🤿";display:block;font-size:26px}.dv.me b{color:var(--ac2)}.dv b{display:block}
+.row{display:flex;justify-content:space-between;gap:8px}ol{padding-left:20px;margin:6px 0}
+.tb{height:8px;background:var(--bg);border-radius:9px;overflow:hidden}#bar{height:100%;width:100%;background:var(--ac2);transition:width .25s linear}
+</style></head><body><main>
+<h1>🌊 Krillion Crew</h1><p class="mu">Dive deeper the more niche your answer is.</p>
+<div id="app"></div></main>
+<script>
+const $=id=>document.getElementById(id);
+const h=(t,a={},...k)=>{const e=document.createElement(t);for(const[x,v]of Object.entries(a)){if(x.startsWith('on'))e[x]=v;else if(x==='class')e.className=v;else e.setAttribute(x,v)}e.append(...k.flat().filter(c=>c!=null&&c!==false));return e};
+let tok=localStorage.getItem('kt'),code='',S=null,pk='',off=0,nodes={},polling=0;
+const api=async o=>{const x=await fetch('/api',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...o,t:tok,code})});const j=await x.json().catch(()=>({}));
+ if(x.status===401&&j.e==='login'){localStorage.removeItem('kt');tok=null;return login()}if(!x.ok)throw new Error(j.e||'Server error');return j};
+const act=async(o,btn)=>{if(btn){btn.disabled=true}try{set(await api(o))}catch(e){alert(e.message);if(btn)btn.disabled=false}};
+function set(j){S=j;off=j.now-Date.now();tick()}
+function login(){const n=h('input',{placeholder:'Name',maxlength:20}),p=h('input',{placeholder:'PIN (4+ characters)',type:'password'});
+ $('app').replaceChildren(h('div',{class:'card'},h('h2',{},'Log in or sign up'),h('p',{class:'mu'},'New name? A PIN is set the first time. Same name and PIN on any device brings back your history.'),n,p,
+  h('button',{onclick:async e=>{e.target.disabled=true;try{const j=await api({action:'login',name:n.value,pin:p.value});tok=j.t;localStorage.setItem('kt',tok);home()}catch(x){alert(x.message);e.target.disabled=false}}},'Continue')))}
+function home(){const c=h('input',{placeholder:'Lobby code',maxlength:4,style:'text-transform:uppercase'});
+ $('app').replaceChildren(h('div',{class:'card'},h('button',{onclick:()=>enter('create')},'Host a lobby'),h('hr'),c,h('button',{class:'alt',onclick:()=>{code=c.value.trim().toUpperCase();code&&enter('join')}},'Join with code')))}
+async function enter(a){try{set(await api({action:a}));code=S.code;localStorage.setItem('kc',code);$('app').replaceChildren(h('div',{class:'sea',id:'sea'}),h('div',{id:'panel'}));nodes={};pk='';tick();if(!polling){polling=1;poll()}}catch(e){alert(e.message);localStorage.removeItem('kc');home()}}
+async function poll(){try{if(tok&&code)set(await api({action:'state'}))}catch(e){}setTimeout(poll,1000)}
+const depths=()=>{const d={};Object.keys(S.players).forEach(k=>d[k]=0);Object.entries(S.res).forEach(([k,v])=>{const p=k.slice(k.indexOf('|')+1);d[p]=(d[p]||0)+v.g});return d};
+function dive(){const s=$('sea');if(!s)return;const d=depths(),mx=Math.max(100,...Object.values(d));
+ for(const[k,x]of Object.entries(S.players)){if(!nodes[k]){const b=h('b'),sp=h('span'),dv=h('div',{class:'dv'+(k===S.me?' me':'')},b,sp);nodes[k]={b,sp,dv};s.append(h('div',{class:'col'},dv))}
+  const n=nodes[k];n.b.textContent=d[k]+'m';n.sp.textContent=x.name+(k===S.me?' (you)':'');n.dv.style.top=(d[k]/mx*78).toFixed(1)+'%'}}
+function tick(){if(!S||!$('panel'))return;dive();const me=S.me,mine=S.res[S.cur+'|'+me]?1:0;
+ const k=[S.phase,S.mode,S.qsrc,Object.keys(S.players).length,S.players[me]&&S.players[me].yn,S.qs.some(q=>q.by===me),S.phase==='play'?S.cur+'.'+mine:'',S.phase==='results'?Object.keys(S.res).length:''].join('|');
+ if(k!==pk){pk=k;panel()}}
+setInterval(()=>{const e=$('tm');if(e&&S&&S.phase==='play'){const s=Math.max(0,Math.ceil((S.endsAt-(Date.now()+off))/1000));e.textContent=s+'s';$('bar').style.width=Math.min(100,s/30*100)+'%'}},250);
+function panel(){const p=$('panel');p.replaceChildren();const ph=S.phase,me=S.me,host=S.host===me,add=(...e)=>p.append(h('div',{class:'card'},...e)),nm=k=>k==='ai'?'🤖 AI':(S.players[k]||{name:'?'}).name;
+ if(ph==='lobby'){add(h('h2',{},'Lobby',h('span',{class:'code'},S.code)),h('p',{class:'mu'},'Share this code with your crew.'),h('div',{},Object.values(S.players).map(x=>h('span',{class:'chip'},x.name))));
+  if(host){const m=h('select',{onchange:e=>act({action:'opts',mode:e.target.value,qsrc:S.qsrc})},h('option',{value:'human'},'Mode 1: Players write questions and ranked answers'),h('option',{value:'ai'},'Mode 2: AI chooses the answers'));m.value=S.mode;
+   const q=h('select',{onchange:e=>act({action:'opts',mode:S.mode,qsrc:e.target.value})},h('option',{value:'players'},'Players write the questions'),h('option',{value:'ai'},'AI asks the questions'));q.value=S.qsrc;
+   add(m,S.mode==='ai'&&q,h('button',{onclick:e=>act({action:'start'},e.target)},'Start game'))}else add(h('p',{class:'mu'},'Waiting for the host…'))}
+ if(ph==='profile'){const a=[],yq=S.yq||[];
+  if(S.players[me].yn)add(h('h2',{},'Profile saved ✅'),h('p',{class:'mu'},'Waiting for everyone…'));
+  else add(h('h2',{},'Quick profile'),yq.map((t,i)=>{const y=h('button',{class:'alt'},'Yes'),n=h('button',{class:'alt'},'No');y.onclick=()=>{a[i]=1;y.className='on';n.className='alt'};n.onclick=()=>{a[i]=0;n.className='on';y.className='alt'};return h('div',{class:'row'},h('span',{},t),h('span',{},y,n))}),h('button',{onclick:e=>act({action:'profile',yn:yq.map((_,i)=>a[i]?1:0)},e.target)},'Submit'));
+  if(host)add(h('button',{onclick:e=>act({action:'toWrite'},e.target)},'Everyone is ready, continue'),h('p',{class:'mu'},Object.values(S.players).filter(x=>x.yn).length+'/'+Object.keys(S.players).length+' done'))}
+ if(ph==='write'){const aiQ=S.mode==='ai'&&S.qsrc==='ai',human=S.mode==='human',mq=S.qs.find(q=>q.by===me);
+  if(!aiQ){if(mq)add(h('h2',{},'Question locked in ✅'),h('p',{class:'mu'},mq.t));else{const q=h('input',{placeholder:'Your question, e.g. Name a cheese'}),as=human?[1,2,3,4,5].map(i=>h('input',{placeholder:i===1?'Answer 1 (MOST niche)':i===5?'Answer 5 (most common)':'Answer '+i})):[];
+   add(h('h2',{},'Write your question'),human&&h('p',{class:'mu'},'List up to five correct answers, most to least niche (at least 3).'),q,as,h('button',{onclick:e=>{const a=as.map(x=>x.value.trim()).filter(Boolean);if(!q.value.trim()||(human&&a.length<3))return alert('Add a question'+(human?' and at least 3 answers.':'.'));act({action:'addq',q:q.value,a},e.target)}},'Submit'))}}
+  else add(h('h2',{},'The AI will write the questions'));
+  if(host)add(h('button',{onclick:e=>{e.target.textContent='Preparing…';act({action:'go'},e.target)}},'Start diving'),h('p',{class:'mu'},S.qs.length+' question(s) submitted'))}
+ if(ph==='play'){const q=S.qs[S.cur],r=S.res[S.cur+'|'+me];
+  add(h('div',{class:'row'},h('b',{},`Question ${S.cur+1}/${S.qs.length}`),h('b',{id:'tm'},'30s')),h('div',{class:'tb'},h('div',{id:'bar'})),h('h2',{},q.t),h('p',{class:'mu'},'By '+nm(q.by)));
+  if(q.by===me)add(h('p',{},'This is your question. Sit this one out and watch the others dive.'));
+  else if(r)add(h('p',{},`Locked in. +${r.g}m. Waiting for the rest…`));
+  else{const i=h('input',{placeholder:'Your answer',onkeydown:e=>{if(e.key==='Enter')b.click()}}),b=h('button',{onclick:()=>{if(i.value.trim())act({action:'answer',text:i.value},b)}},'Answer');add(i,b);setTimeout(()=>i.focus(),50)}}
+ if(ph==='results'){const d=depths(),rank=Object.entries(d).sort((a,b)=>b[1]-a[1]);
+  add(h('h2',{},'Final depths'),h('ol',{},rank.map(([k,v])=>h('li',{},`${nm(k)}: ${v}m`))));
+  S.qs.forEach((q,qi)=>add(h('b',{},q.t),h('ol',{},(q.a||[]).map(a=>h('li',{},a))),Object.entries(S.res).filter(([k])=>k.startsWith(qi+'|')).map(([k,v])=>h('div',{class:'mu'},`${nm(k.slice(k.indexOf('|')+1))}: ${v.t} (+${v.g}m)`))));
+  add(host?h('button',{onclick:e=>act({action:'rematch'},e.target)},'Rematch'):h('p',{class:'mu'},'The host can start a rematch.'))}}
+(async()=>{if(!tok)return login();const c=localStorage.getItem('kc');if(c){code=c;return enter('join')}home()})();
+</script></body></html>
